@@ -1,0 +1,49 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: trackflow
+  profiles:
+    default: local
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/trackflow}
+    username: ${DB_USERNAME:trackflow}
+    password: ${DB_PASSWORD:trackflow_dev}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX:5}
+      minimum-idle: 1
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+  sql:
+    init:
+      mode: always
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
+        compression.type: zstd
+    consumer:
+      auto-offset-reset: earliest
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+        spring.json.value.default.type: com.trackflow.event.StatusChangedEvent
+        spring.json.trusted.packages: com.trackflow.event
+
+app:
+  kafka:
+    topic: ${KAFKA_TOPIC:delivery.events}
+    auto-create-topic: ${APP_KAFKA_AUTO_CREATE_TOPIC:true}

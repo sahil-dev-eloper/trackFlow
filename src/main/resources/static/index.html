@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrackFlow — Real-Time Delivery Status Tracker</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-muted: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --success: #16a34a;
+      --success-bg: #f0fdf4;
+      --success-border: #bbf7d0;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --radius: 12px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 24px 18px 48px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.75rem;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .health-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .health-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .health-dot.up { background: var(--success); }
+    .health-dot.down { background: var(--danger); }
+
+    .arch-note {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+    }
+
+    .arch-note code {
+      background: rgba(37, 99, 235, 0.12);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84em;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+      font-weight: 650;
+    }
+
+    .create-form {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: var(--surface-muted);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: #e2e8f0; }
+
+    .btn-danger-outline {
+      background: #fff;
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+      font-size: 0.83rem;
+      padding: 8px 12px;
+    }
+    .btn-danger-outline:hover:not(:disabled) { background: var(--danger-bg); }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 350px 1fr;
+      gap: 20px;
+      margin-top: 20px;
+      align-items: start;
+    }
+
+    .orders-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .orders-header h2 { margin: 0; }
+
+    .orders-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      max-height: 560px;
+      overflow-y: auto;
+    }
+
+    .order-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      cursor: pointer;
+      background: var(--surface);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .order-item:hover { border-color: #93c5fd; background: var(--surface-muted); }
+    .order-item.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .order-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .short-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .order-item-title {
+      font-weight: 650;
+      font-size: 0.94rem;
+      margin-bottom: 2px;
+    }
+
+    .order-item-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .pill-PLACED { background: #e0f2fe; color: #0369a1; }
+    .pill-PACKED { background: #fef3c7; color: #b45309; }
+    .pill-OUT_FOR_DELIVERY { background: #ede9fe; color: #6d28d9; }
+    .pill-DELIVERED { background: #dcfce7; color: #15803d; }
+
+    .tracker-empty {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 48px 16px;
+    }
+
+    .tracker-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tracker-meta h3 {
+      margin: 0 0 4px;
+      font-size: 1.15rem;
+    }
+
+    .tracker-meta p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* 4-Step Progress Bar */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 20px 0;
+    }
+
+    .step {
+      position: relative;
+      text-align: center;
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 650;
+      transition: all 0.2s;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      margin-bottom: 5px;
+    }
+
+    .step.done {
+      border-color: #bbf7d0;
+      background: #f0fdf4;
+      color: #166534;
+    }
+    .step.done .step-num {
+      background: #16a34a;
+      color: #fff;
+    }
+
+    .step.current {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .step.current .step-num {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .controls-box {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .controls-row input[type="text"] {
+      flex: 1 1 220px;
+    }
+
+    .feedback {
+      margin-top: 12px;
+      padding: 10px 13px;
+      border-radius: 8px;
+      font-size: 0.87rem;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.success {
+      background: var(--success-bg);
+      border: 1px solid var(--success-border);
+      color: #166534;
+    }
+    .feedback.error {
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: #991b1b;
+    }
+    .feedback.info {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+    }
+
+    .timeline-title {
+      margin: 18px 0 10px;
+      font-size: 0.95rem;
+      font-weight: 650;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .timeline {
+      list-style: none;
+      margin: 0;
+      padding: 0 0 0 14px;
+      border-left: 2px solid #cbd5e1;
+    }
+
+    .timeline-entry {
+      position: relative;
+      padding: 0 0 16px 16px;
+    }
+    .timeline-entry:last-child { padding-bottom: 0; }
+
+    .timeline-entry::before {
+      content: "";
+      position: absolute;
+      left: -7px;
+      top: 5px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    .timeline-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.9rem;
+      font-weight: 650;
+    }
+
+    .timeline-note {
+      font-size: 0.85rem;
+      color: var(--text);
+      margin-top: 2px;
+    }
+
+    .timeline-meta {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    @media (max-width: 900px) {
+      .create-form { grid-template-columns: 1fr; }
+      .grid-main { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>TrackFlow</h1>
+        <p>Real-Time Delivery Tracker powered by Spring Boot, Apache Kafka &amp; PostgreSQL</p>
+      </div>
+      <div class="health-badge" id="healthBadge">
+        <span class="health-dot" id="healthDot"></span>
+        <span id="healthText">Checking server...</span>
+      </div>
+    </header>
+
+    <div class="arch-note">
+      Updates publish to Kafka topic <code>delivery.events</code> (keyed by <code>orderId</code>) and fan out to 2 consumer groups:
+      <code>order-status-group</code> (updates current order state) &amp; <code>delivery-history-group</code> (appends timeline events).
+    </div>
+
+    <section class="card">
+      <h2>Create New Order</h2>
+      <form class="create-form" id="createOrderForm">
+        <div class="field">
+          <label for="customerName">Customer Name</label>
+          <input id="customerName" type="text" placeholder="e.g. Aarav Sharma" required maxlength="100" />
+        </div>
+        <div class="field">
+          <label for="itemName">Item Name</label>
+          <input id="itemName" type="text" placeholder="e.g. Mechanical Keyboard" required maxlength="150" />
+        </div>
+        <div class="field">
+          <label for="destination">Destination</label>
+          <input id="destination" type="text" placeholder="e.g. Bengaluru, KA" required maxlength="200" />
+        </div>
+        <button type="submit" class="btn-primary" id="createBtn">Create Order</button>
+      </form>
+      <div class="feedback" id="createFeedback"></div>
+    </section>
+
+    <div class="grid-main">
+      <section class="card">
+        <div class="orders-header">
+          <h2>Recent Orders</h2>
+          <button type="button" class="btn-secondary" id="refreshOrdersBtn" style="padding:6px 11px;font-size:0.8rem;">Refresh</button>
+        </div>
+        <div class="orders-list" id="ordersList">
+          <div class="tracker-empty" style="padding:24px 8px;">Loading orders...</div>
+        </div>
+      </section>
+
+      <section class="card" id="trackerPanel">
+        <div class="tracker-empty">Select an order on the left or create a new order above to track its Kafka event timeline.</div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const STEPS = ["PLACED", "PACKED", "OUT_FOR_DELIVERY", "DELIVERED"];
+    const NEXT_STATUS = {
+      PLACED: "PACKED",
+      PACKED: "OUT_FOR_DELIVERY",
+      OUT_FOR_DELIVERY: "DELIVERED",
+      DELIVERED: null
+    };
+    const DEFAULT_NOTES = {
+      PACKED: "Packed at fulfillment center",
+      OUT_FOR_DELIVERY: "Out for delivery with courier",
+      DELIVERED: "Delivered to customer"
+    };
+
+    let orders = [];
+    let selectedOrderId = null;
+    let pollTimer = null;
+
+    async function checkHealth() {
+      const dot = document.getElementById("healthDot");
+      const text = document.getElementById("healthText");
+      try {
+        const res = await fetch("/api/health");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        dot.className = "health-dot up";
+        text.textContent = "Server " + (data.status || "UP");
+      } catch {
+        dot.className = "health-dot down";
+        text.textContent = "Server Offline";
+      }
+    }
+
+    function shortId(uuid) {
+      return uuid ? uuid.slice(0, 8) : "";
+    }
+
+    function escapeHtml(str) {
+      if (str == null) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatTime(iso) {
+      if (!iso) return "";
+      return new Date(iso).toLocaleString();
+    }
+
+    function showFeedback(elId, type, msg) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.className = "feedback show " + type;
+      el.textContent = msg;
+    }
+
+    async function loadOrders(preserveSelection = true) {
+      try {
+        const res = await fetch("/api/orders");
+        if (!res.ok) throw new Error("Failed to load orders");
+        orders = await res.json();
+        renderOrdersList();
+
+        if (preserveSelection && selectedOrderId) {
+          const stillExists = orders.some(o => o.id === selectedOrderId);
+          if (stillExists) return;
+        }
+        if (orders.length > 0 && !selectedOrderId) {
+          selectOrder(orders[0].id);
+        } else if (orders.length === 0) {
+          document.getElementById("trackerPanel").innerHTML =
+            '<div class="tracker-empty">No orders yet. Create one above to see Kafka fan-out in action!</div>';
+        }
+      } catch (err) {
+        document.getElementById("ordersList").innerHTML =
+          '<div class="tracker-empty">Could not load orders.</div>';
+      }
+    }
+
+    function renderOrdersList() {
+      const list = document.getElementById("ordersList");
+      if (orders.length === 0) {
+        list.innerHTML = '<div class="tracker-empty" style="padding:24px 8px;">No orders yet.</div>';
+        return;
+      }
+
+      list.innerHTML = orders.map(order => `
+        <div class="order-item ${order.id === selectedOrderId ? "active" : ""}" data-id="${order.id}">
+          <div class="order-item-top">
+            <span class="short-id">#${shortId(order.id)}</span>
+            <span class="pill pill-${order.currentStatus}">${order.currentStatus}</span>
+          </div>
+          <div class="order-item-title">${escapeHtml(order.itemName)}</div>
+          <div class="order-item-sub">${escapeHtml(order.customerName)} &rarr; ${escapeHtml(order.destination)}</div>
+        </div>
+      `).join("");
+
+      list.querySelectorAll(".order-item").forEach(item => {
+        item.addEventListener("click", () => selectOrder(item.dataset.id));
+      });
+    }
+
+    async function selectOrder(orderId) {
+      selectedOrderId = orderId;
+      renderOrdersList();
+      await fetchAndRenderTimeline(orderId);
+    }
+
+    async function fetchAndRenderTimeline(orderId) {
+      try {
+        const res = await fetch(`/api/orders/${orderId}/timeline`);
+        if (!res.ok) throw new Error("Failed to load timeline");
+        const data = await res.json();
+        // Sync order status in left list too
+        const idx = orders.findIndex(o => o.id === data.order.id);
+        if (idx >= 0) {
+          orders[idx] = data.order;
+          renderOrdersList();
+        }
+        renderTracker(data.order, data.timeline);
+        return data;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function renderTracker(order, timeline) {
+      const panel = document.getElementById("trackerPanel");
+      const currentIdx = STEPS.indexOf(order.currentStatus);
+      const next = NEXT_STATUS[order.currentStatus];
+      const canTestInvalidJump = order.currentStatus === "PLACED" || order.currentStatus === "PACKED";
+
+      const stepperHtml = STEPS.map((step, idx) => {
+        let cls = "";
+        if (idx < currentIdx || (step === "DELIVERED" && order.currentStatus === "DELIVERED")) {
+          cls = "done";
+        } else if (idx === currentIdx) {
+          cls = "current";
+        }
+        return `
+          <div class="step ${cls}">
+            <div class="step-num">${idx + 1}</div>
+            <div>${step.replaceAll("_", " ")}</div>
+          </div>
+        `;
+      }).join("");
+
+      const controlsHtml = next ? `
+        <div class="controls-box">
+          <div class="controls-row">
+            <input id="locationNoteInput" type="text" placeholder="Optional location note (e.g. ${DEFAULT_NOTES[next]})" maxlength="200" />
+            <button type="button" class="btn-primary" id="advanceBtn">Advance to ${next}</button>
+            ${canTestInvalidJump ? '<button type="button" class="btn-danger-outline" id="invalidJumpBtn">Test Invalid Jump &rarr; DELIVERED</button>' : ''}
+          </div>
+          <div class="feedback" id="trackerFeedback"></div>
+        </div>
+      ` : `
+        <div class="controls-box" style="background: var(--success-bg); border-color: var(--success-border); color: #166534;">
+          Order reached final state <strong>DELIVERED</strong>. No further transitions allowed.
+          <div class="feedback" id="trackerFeedback"></div>
+        </div>
+      `;
+
+      const timelineHtml = timeline.length > 0 ? timeline.map(entry => `
+        <li class="timeline-entry">
+          <div class="timeline-top">
+            <span>${entry.previousStatus ? escapeHtml(entry.previousStatus) + " &rarr; " : "ORDER CREATED &rarr; "}${escapeHtml(entry.newStatus)}</span>
+            <span style="font-size:0.78rem;color:var(--text-muted);font-weight:500;">${formatTime(entry.changedAt)}</span>
+          </div>
+          ${entry.locationNote ? `<div class="timeline-note">${escapeHtml(entry.locationNote)}</div>` : ""}
+          <div class="timeline-meta">eventId: ${shortId(entry.eventId)}</div>
+        </li>
+      `).join("") : '<li class="timeline-entry"><div class="timeline-note">Waiting for Kafka consumer to record initial event...</div></li>';
+
+      panel.innerHTML = `
+        <div class="tracker-meta">
+          <div>
+            <h3>${escapeHtml(order.itemName)}</h3>
+            <p>Customer: <strong>${escapeHtml(order.customerName)}</strong> &bull; Destination: <strong>${escapeHtml(order.destination)}</strong></p>
+            <p class="short-id" style="margin-top:4px;">Order ID: ${order.id}</p>
+          </div>
+          <span class="pill pill-${order.currentStatus}">${order.currentStatus}</span>
+        </div>
+
+        <div class="stepper">${stepperHtml}</div>
+
+        ${controlsHtml}
+
+        <div class="timeline-title">
+          <span>Delivery Timeline (from <code>delivery_history</code>)</span>
+          <span class="short-id">${timeline.length} event(s)</span>
+        </div>
+        <ul class="timeline">${timelineHtml}</ul>
+      `;
+
+      const advanceBtn = document.getElementById("advanceBtn");
+      if (advanceBtn) {
+        advanceBtn.addEventListener("click", () => sendStatusUpdate(order.id, next));
+      }
+
+      const invalidJumpBtn = document.getElementById("invalidJumpBtn");
+      if (invalidJumpBtn) {
+        invalidJumpBtn.addEventListener("click", () => sendStatusUpdate(order.id, "DELIVERED"));
+      }
+    }
+
+    async function sendStatusUpdate(orderId, targetStatus) {
+      const noteInput = document.getElementById("locationNoteInput");
+      const locationNote = noteInput ? noteInput.value.trim() : "";
+
+      try {
+        const res = await fetch(`/api/orders/${orderId}/status`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            status: targetStatus,
+            locationNote: locationNote || DEFAULT_NOTES[targetStatus] || null
+          })
+        });
+
+        const body = await res.json();
+        if (!res.ok) {
+          showFeedback("trackerFeedback", "error", `${res.status} ${body.error || "ERROR"}: ${body.message || "Request rejected"}`);
+          return;
+        }
+
+        showFeedback(
+          "trackerFeedback",
+          "info",
+          `202 Accepted: Queued ${body.requestedStatus} (event ${shortId(body.eventId)}). Waiting for Kafka consumers...`
+        );
+        pollUntilUpdated(orderId, targetStatus);
+      } catch (err) {
+        showFeedback("trackerFeedback", "error", "Network error while sending status update.");
+      }
+    }
+
+    function pollUntilUpdated(orderId, expectedStatus) {
+      if (pollTimer) clearInterval(pollTimer);
+      let attempts = 0;
+      const maxAttempts = 12; // 12 * 500ms = 6 seconds
+
+      pollTimer = setInterval(async () => {
+        attempts++;
+        if (selectedOrderId !== orderId || attempts > maxAttempts) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+          return;
+        }
+        const data = await fetchAndRenderTimeline(orderId);
+        if (!data) return;
+
+        const hasOrderStatus = data.order.currentStatus === expectedStatus;
+        const hasHistoryEntry = data.timeline.some(e => e.newStatus === expectedStatus);
+        if (hasOrderStatus && hasHistoryEntry) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+          showFeedback(
+            "trackerFeedback",
+            "success",
+            `Kafka consumers updated both orders & delivery_history to ${expectedStatus}.`
+          );
+        }
+      }, 500);
+    }
+
+    document.getElementById("createOrderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("createBtn");
+      btn.disabled = true;
+
+      const payload = {
+        customerName: document.getElementById("customerName").value.trim(),
+        itemName: document.getElementById("itemName").value.trim(),
+        destination: document.getElementById("destination").value.trim()
+      };
+
+      try {
+        const res = await fetch("/api/orders", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const body = await res.json();
+        if (!res.ok) {
+          showFeedback("createFeedback", "error", `${res.status} ${body.error || "ERROR"}: ${body.message || "Could not create order"}`);
+          return;
+        }
+
+        e.target.reset();
+        showFeedback("createFeedback", "success", `Order #${shortId(body.id)} created as PLACED. Waiting for Kafka timeline event...`);
+        selectedOrderId = body.id;
+        await loadOrders(true);
+        await fetchAndRenderTimeline(body.id);
+        pollUntilUpdated(body.id, "PLACED");
+      } catch {
+        showFeedback("createFeedback", "error", "Failed to connect to server.");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("refreshOrdersBtn").addEventListener("click", () => loadOrders(true));
+
+    checkHealth();
+    loadOrders(false);
+  </script>
+</body>
+</html>
